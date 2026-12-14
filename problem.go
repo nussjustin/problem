@@ -214,7 +214,7 @@ var _ json.MarshalerTo = (*Details)(nil)
 // Extension fields named "type", "status", "title", "detail" or "instance" are ignored when marshaling in favor
 // of the respective struct fields even if the field is empty.
 func (d *Details) MarshalJSONTo(enc *jsontext.Encoder) error {
-	// We implement marshalling ourselves so that we can put the defined fields and the extensions
+	// We implement marshaling ourselves so that we can put the defined fields and the extensions
 	// into a single JSON object.
 	//
 	// As a nice benefit this is also faster than using the default, reflection-based approach.
@@ -224,7 +224,7 @@ func (d *Details) MarshalJSONTo(enc *jsontext.Encoder) error {
 
 	typ := cmp.Or(d.Type, AboutBlankTypeURI)
 
-	if d.Type != "" {
+	if typ != "" {
 		if err := enc.WriteToken(jsontext.String("type")); err != nil {
 			return err
 		}
@@ -244,12 +244,23 @@ func (d *Details) MarshalJSONTo(enc *jsontext.Encoder) error {
 		}
 	}
 
-	if d.Title != "" {
+	title := d.Title
+
+	// RFC 9457, 4.2.1. about:blank
+	//
+	// When "about:blank" is used, the title SHOULD be the same as the recommended HTTP status phrase for that code
+	// (e.g., "Not Found" for 404, and so on), although it MAY be localized to suit client preferences (expressed with
+	// the Accept-Language request header).
+	if title == "" && typ == AboutBlankTypeURI {
+		title = http.StatusText(d.Status)
+	}
+
+	if title != "" {
 		if err := enc.WriteToken(jsontext.String("title")); err != nil {
 			return err
 		}
 
-		if err := enc.WriteToken(jsontext.String(d.Title)); err != nil {
+		if err := enc.WriteToken(jsontext.String(title)); err != nil {
 			return err
 		}
 	}

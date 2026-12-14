@@ -307,7 +307,9 @@ func TestDetails_MarshalJSON(t *testing.T) {
 		{
 			Name:  "Empty",
 			Input: problem.Details{},
-			Want:  `{}`,
+			Want: `{
+				"type": "about:blank"
+			}`,
 		},
 		{
 			Name: "Minimal",
@@ -390,6 +392,29 @@ func TestDetails_MarshalJSON(t *testing.T) {
 					"amount": 30
 				},
 				"accounts": ["/account/12345", "/account/67890"]
+			}`,
+		},
+		{
+			Name: "HTTP status phrase for about:blank",
+			Input: problem.Details{
+				Type:   problem.AboutBlankTypeURI,
+				Status: http.StatusForbidden,
+			},
+			Want: `{
+				"type": "about:blank",
+				"title": "Forbidden",
+				"status": 403
+			}`,
+		},
+		{
+			Name: "HTTP status phrase for about:blank (empty type)",
+			Input: problem.Details{
+				Status: http.StatusForbidden,
+			},
+			Want: `{
+				"type": "about:blank",
+				"title": "Forbidden",
+				"status": 403
 			}`,
 		},
 	}
